@@ -474,5 +474,59 @@ If the goal is actuator firmware, **BPI-VP10** is a new full-stack open-source o
 
 ---
 
+# BATCH 11 — The Re-Layering (filed Dec 9, 2026)
+
+Robotics firmware undergoing a re-layering: VLA inference is being compressed onto onboard NPUs, legged robots are getting a general-purpose "brain" middleware, and a second and third embedded ROS 2 route are taking shape beyond micro-ROS.
+
+## 🧠 Onboard VLA: From "Running in the Cloud" to "Compiled for the NPU"
+
+- **LiteVLA (IEEE, 2026)** — The clearest "CPU-side VLA" route. Through LoRA parameter-efficient fine-tuning and 4-bit quantization, it lets a small multimodal Transformer complete on-device inference on resource-constrained hardware like the Raspberry Pi 4, unifying perception, planning, and control inside a single multimodal inference loop that directly outputs structured motion commands. Its positioning is explicit: disaster zones and underground facilities — scenarios with no external infrastructure — need "fully self-contained local intelligence."
+- **Jetson-PI (PKU, 2026)** — Addresses a different layer of firmware constraint: perception–execution misalignment caused by asynchronous inference. Naive VLA inference on a Jetson Orin has roughly 1.4 s latency, giving only 0.7 Hz control frequency. Jetson-PI trains a lightweight future-correction module that conditions on already-committed actions to predict future environment representations, letting the action expert predict actions directly from future time steps; it also introduces confidence-based scheduling optimization that adaptively balances VLM and action-expert invocation. Combined with CUDA graph reuse, GPU-resident intermediate buffers, and flow unrolling, it achieves 8.66× and 5.41× control-frequency gains over naive PyTorch and vla.cpp respectively on Jetson Orin, and averages 14.8% higher success rate than VLASH on LIBERO. Code is open-sourced at PKU-SEC-Lab/Jetson-PI and Jetson-PI-Edge.
+- **Pi0.5 on the Qualcomm Dragonwing IQ-9075** — The "vendor-bound NPU" route: building the VLA inference pipeline step by step on the Hexagon NPU, with self-contained documentation and a verifiable output at every step. Belongs to the same category as the earlier Renesas SmolVLA runner: once a VLA is compiled to a fixed NPU execution graph, the firmware's job shifts from "running the model" to "satisfying a static I/O contract."
+
+## 🧠 A General-Purpose "Brain" for Legged Robots: BotBrain
+
+- **BotBrain (BotBot, MIT License)** — Fills an obvious gap: not yet another robot hardware project but a ROS 2 middleware and hardware platform specifically for legged robots. Built from the ground up on ROS 2 Humble, it provides a preconfigured Nav2 + RTABMap VSLAM navigation stack, a complete lifecycle and state management system, and a clear interface for onboarding custom robot platforms. Currently supports the Unitree Go2, Go2-W, and G1 humanoid, with an architecture designed for easy extension. On the hardware side it open-sources a 3D-printable enclosure that houses an NVIDIA Jetson Nano and Intel RealSense camera, clip-mounted to quickly obtain an integrated perception-and-compute system; the whole system is teleoperated and task-planned through a web-based UI that communicates with the ROS 2 backend. For a team that needs to rapidly build upper-layer capabilities for a legged robot from zero, BotBrain saves the three most time-consuming chores: navigation-stack integration, lifecycle management, and hardware packaging.
+
+## 📡 The Three-Way Fork in Embedded ROS 2 Middleware
+
+A direct comparison published in November 2026 places all three routes side by side and gives clearer selection criteria (extending the fork first flagged in Batch 10):
+
+- **micro-ROS** — Remains the most mature ecosystem with the clearest commercial support. The middleware is fixed to XRCE-DDS, and the host side always requires a Micro XRCE-DDS Agent; it supports full topics, services, actions, and parameters (parameter clients via rclc). Supports FreeRTOS, Zephyr, and NuttX, plus modules for ESP-IDF, Mbed, ThreadX, and Arduino. The ESP-IDF Component Registry inclusion further lowers ESP32 onboarding friction.
+- **nano-ros** — Its core difference is pluggable middleware: it can choose Zenoh, XRCE-DDS, or Cyclone DDS, and with Cyclone DDS it can even run without a separate process beside the device. Supports full topics, services, actions, and parameters, with a Rust-first language stack and C/C++ bindings, running on bare metal, Zephyr, FreeRTOS, NuttX, ThreadX, and Linux. The cost is maintenance by a single research lab with no commercial support, but it gains optional no_std, compile-time resource determinism, and Rust memory safety. nano-ros additionally introduces Kani bounded model checking and other formal-verification techniques — a dimension neither micro-ROS nor mros2 covers.
+- **mros2** — A third route: a C++ subset with rclcpp-compatible APIs, middleware based on embeddedRTPS over lwIP, and no separate host-side process. But it supports only topics — no services, actions, or parameters — and OS support is limited to Mbed OS, ESP-IDF, and some POSIX. Suits minimal publish/subscribe-only scenarios where you don't want to introduce an Agent process.
+- **Zenbedded** — The most noteworthy "fourth route" in this batch: packages Zephyr, Zenoh, and ROS 2 into a monolithic ros2_control framework, placing the transport layer, RTOS client library, and host-side hardware_interface plugin in a single repository, specifically solving the problem that "running ros2_control on a microcontroller usually means binding to heavyweight DDS serialization and a bridge process." For joint-control architectures centered on ros2_control, this is a more fitting vertical solution than generic micro-ROS.
+
+## 🌊 Underwater Firmware: From "Modular Linux" to "Inference-Grade Recording"
+
+- **hangar (v0.1.0, LGPL)** — Also in Batch 3, in depth: a Linux-native module system for small underwater vehicles, small enough to run on the vehicle's own Raspberry Pi. Its core design: every function is a separate process, started, watched, and restarted by a supervisor called hangard; processes exchange fixed-size messages over shared-memory topics, and each message records which input messages it was computed from — this provenance record is the basis for a subsequent learning loop. Measured numbers on a Pi 5: publishing 256 bytes with no readers takes 95 ns, reading the latest 256 bytes takes 156 ns, and at 1 kHz the median publish-to-waiting-reader-wakeup latency is 5.5 µs, p99 5.6 µs, with no torn reads and no lost wakeups. The honest limitations are also stated clearly: it has flown in Gazebo/ArduSub SITL and run on a real BlueROV2's computer, but has not yet unlocked or driven a real vehicle; the main battery is unconnected, and the safety module refuses to leave failsafe.
+- **SMAUG AUV** — Also in Batch 3: the low-cost ESP32 route — C++/Arduino firmware managing motor actuation, inertial/pressure/temperature/humidity/echosounder sensors, and underwater acoustic communication, plus battery monitoring, LED control, and gateway-side GPS/GSM integration.
+- **KTH's BlueROV2 platform** — Fills in the complete perception-and-control stack: an NVIDIA Jetson Orin NX + Intel RealSense D435i stereo camera housed in a modular pressure vessel, with water-calibrated stereo depth and real-time object detection providing relative position to a neighboring BlueROV2; a quaternion estimator fuses external pose and inertial measurements; and a 6-DoF nonlinear-model-based NMPC tracks navigation and docking trajectories. Also open-sources physics-based PX4 SITL and Gazebo environments, multi-robot simulation tools, and a low-cost physical docking station.
+
+## ⚙️ Motor Control and Actuators: SimpleFOC and MOTEUS 2026 Updates
+
+- **SimpleFOC v2.4.0** — Also in Batches 6 and 10: focuses its update on multi-motor scenarios — one low-side current-sense ADC per motor on STM32, improved ADC–timer alignment on ESP32 for more stable current sensing, and compatibility with the entire arduino-esp32 v3.x series.
+- **MOTEUS (November 2026 refresh)** — Also in Batch 2: the control board remains STM32G4-based, with a new flexible I/O subsystem, expanded support for feedback encoder and peripheral types, and fully open software and hardware. Its positioning relative to SimpleFOC is unchanged: SimpleFOC is a general-purpose library across MCUs/drivers/sensors, while MOTEUS is a highly integrated reference hardware for legged robots and joints.
+- **NXP unified robotics platform** — A "vendor-grade reference architecture": the open-source Robotics SDK integrates PX4, Zephyr, and ROS 2, paired with four reference designs — the NavQ95 companion computer (i.MX 95), the Tropic VMU/FMU flight-management unit (i.MX RT1064), the 100BASE-T1 sensor node (MCX N947), and an AM32-compatible ESC (MCX A13). Not a community project, but for teams needing chip-level secure boot, deterministic real-time control, and long-term supply, this is the most complete vendor-backed path. (Extends the NXP Robotics Edge Platform entry in Batch 4.)
+
+## 🛡️ Deterministic Architecture: Zephyr Continues to Take Over the Safety-Critical Layer
+
+- **IEEE 2026 mini electric tractor** — Also in Batch 10, clearer in this batch's comparison: a Raspberry Pi 5 + ROS 2 Jazzy handles high-level perception and SLAM, a Raspberry Pi Pico 2W + Zephyr RTOS + micro-ROS handles safety-critical actuator control and real-time motor control, and RPLIDAR S2E-based LiDAR obstacle detection achieves bounded-latency deterministic emergency braking.
+- **Ambiq and Tapestry OS** — The other end of Zephyr: on the Apollo510 and Apollo330M Plus, Zephyr-based integration lets battery-powered sensors and robots share information and act cooperatively locally without a central controller or cloud connection. This is "decentralized coordination" landing at the MCU level — the same problem domain as the earlier swarm firmware (ftSwarm, painlessMesh), but with ultra-low-power SoCs as the carrier.
+
+## 🎯 Entry Points for This Batch
+
+If the goal is onboard VLA firmware, **LiteVLA** is the most complete CPU-side reference, **Jetson-PI** is the most deeply engineered asynchronous-inference path with open-source code, and the **Qualcomm/Renesas NPU runners** are the best teaching material for the "static execution-graph contract."
+
+If the goal is legged-robot upper-layer middleware, **BotBrain** is currently the most complete MIT-licensed ROS 2 "brain," saving the repeated build-out of navigation-stack and lifecycle management.
+
+If the goal is embedded ROS 2 middleware selection, **micro-ROS** remains the default, **nano-ros** is worth serious evaluation when you need Rust/no_std/compile-time determinism, and **Zenbedded** is the ros2_control-centric Zephyr vertical.
+
+If the goal is underwater firmware, **hangar's** "process isolation + provenance recording + microsecond shared memory" is the cleanest Linux-native design, **SMAUG** is the lowest-cost ESP32 starting point, and **KTH BlueROV2** is the most complete open platform across perception–estimation–control–NMPC.
+
+If the goal is actuator firmware, **SimpleFOC v2.4.0** and **MOTEUS** are the two most mature open-source options today, and the **NXP Robotics SDK** is the only vendor-grade path covering PX4/Zephyr/ROS 2 with chip-level reference designs.
+
+---
+
 Created by Nick Santiago — Founder, QUENNE Initiative
 © 2026 Nick Santiago · Free to use · Copying or republishing without permission is not allowed.
