@@ -141,5 +141,66 @@ If you are building the physical layer of the agent stack, **RP1** is the most c
 
 ---
 
+# BATCH 4 — Operating Systems, Fleets, Security, Surgery, Farms (filed Dec 9, 2026)
+
+Categories the previous batches did not cover: embodied AI operating systems, fleet operations middleware, OTA/firmware security stacks, surgical robotics firmware, agricultural robotics, and RTOS selection guidance.
+
+## 🧠 Embodied AI Operating Systems
+
+Full OS stacks built specifically for robots, not general-purpose Linux with ROS bolted on.
+
+- **openEuler Embedded 26.03 / IB-Robot** — The first openEuler release providing an out-of-the-box OS for embodied AI, built on the Intelligence BooM stack. IB-Robot is an open-source full-stack robotics project that natively supports MuJoCo and Gazebo for seamless Sim2Real switching, pre-installs drivers for motors, cameras, LiDAR, and voice sensors, and supports ACT, Pi0.5, and GR00T large models. It integrates leRobot and ROS/ROS2 ecosystems and offers microsecond-level (μs) real-time response for industrial control. The 26.09 release adds an embodied Agent framework, voice, perception, and navigation capabilities, plus a refactored inference architecture.
+- **OpenMower v1.4.0** — A complete open-source robotic mower spanning firmware, PCB hardware, and software stack. The September 2026 release ships a single unified firmware binary with runtime robot detection (no more hardware-specific builds), proper charger/BMS logic with safe fuse limits, a Buildroot-based embedded OS, MQTT telemetry streaming, and a Docker-based simulator for hardware-free development.
+
+## 📡 Fleet Operations & Middleware
+
+Solving the "Tower of Babel" problem — making heterogeneous fleets from different vendors interoperable.
+
+- **OpenRobOps (InOrbit.AI)** — An Apache 2.0 open-source robot operations and fleet management stack, and the world's first ISO 21423 reference implementation. ISO 21423 is the upcoming international standard for communication and data exchange between industrial mobile robots (IMRs) and fleet managers. OpenRobOps gives OEMs a production-grade fleet manager out of the box — observability, fleet control, and standard-compliant interoperability — so they stop falling into the "build trap" of reinventing basic fleet backends.
+- **NexusOS** — A universal robotics OS and fleet middleware explicitly engineered to solve ROS 2's limitations. Provides zero-dependency hardware abstraction (normalizing Serial, CAN, Modbus, ROS 2, and MicroPython into unified schemas), WAN-resilient telemetry via Protocol Buffers over WebSockets/gRPC, and a cloud fleet orchestration dashboard. Unifies mobile rovers, robotic arms, quadrupeds, and drones under a single messaging, control, and safety framework without ROS version lock-in.
+
+## 🔐 OTA & Firmware Security (The Layer Most Open Projects Skip)
+
+- **Pollen Robotics Reachy Mini OTA recommendation** — A detailed production OTA stack proposal for consumer robots. The recommended four-layer architecture: (1) A/B redundancy via Raspberry Pi tryboot; (2) delta/adaptive updates using Rugix Ctrl (Rust, content-defined chunking, best-in-class efficiency) or RAUC adaptive mode; (3) Uptane for update security and EU Cyber Resilience Act (CRA) compliance; (4) keeping the app/OS split so apps update independently of the base OS. Also benchmarks RAUC, Mender, and SWUpdate, noting that A/B is now "table stakes" and delta efficiency is the real differentiator.
+- **nebi-patch** — A hardened firmware patcher, verifier, and uploader for Beni (LZ110/LZ100) robots. Verifies all SHA-256/MD5 checksums, permissions, and AVB/bootloader invariants before applying OTA patches from a patch directory — a practical example of supply-chain verification before deployment.
+
+## 🛡️ Edge AI Safety Sensing
+
+- **TinyFusion-ROS** — A modular edge AI safety framework pairing a microcontroller-based TinyML node (Arduino Nano 33 BLE) with a ROS 2 controller (Raspberry Pi + TurtleBot3). The TinyML model classifies proximity risk into Safe, Caution, and Danger states (85.7% accuracy) and transmits compact confidence-aware safety events that the ROS controller converts into Continue, Slow down, Stop, and Hold actions. A complementary edge safety layer that runs independently of the main compute stack.
+- **NXP Robotics Edge Platform v1.0.0** — NXP's unified robotics development platform combining ROS 2 Jazzy with Real-Time Edge and industrial protocols for i.MX processors. Ships with Linux 6.12.34 with PREEMPT-RT, Yocto 5.2, and pre-integrated packages for Navigation2, MoveIt2, ORB-SLAM3, NXP-optimized vSLAM, and RealSense cameras. A production-grade reference for ROS 2 on real-time edge hardware.
+
+## 🏥 Surgical Robotics Firmware
+
+- **Open-source RCM controller for laparoscopic surgery** — A robot-agnostic Remote Center of Motion (RCM) controller using a closed-form analytical velocity solver that enforces the trocar constraint deterministically without iterative optimization. Operates in Cartesian space, letting any industrial manipulator (UR5e, Franka Panda) function as a surgical robot. Integrated into a full-stack ROS-based platform supporting teleoperation, demonstration recording, and learned policy deployment. RCM deviations remain sub-millimeter across phantom, ex vivo, and in vivo porcine procedures.
+- **da Vinci X/Xi Instrument Module (ARTS)** — An open-source module that lets researchers use da Vinci X/Xi instruments on a UR5/UR5e arm. Five motors transmit torque through timing belts to spring-loaded drive discs, and an electrosurgical interposer records the timing and source of every activation command. CAD, firmware, and ROS 2 driver are in the ARTS repository under hardware/tool_adapter/ and arts_ros2_ws/src/arts_embedded/arts_dv_tool_driver/.
+
+## 🌾 Agricultural Robotics Firmware
+
+- **Agri-OpenCore (AOC)** — Reusable ROS 2 packages and container images for agri-robotics — ROS 2 Humble and Jazzy base images with CUDA variants, topological navigation for fleet-scale farm routing, runtime safety monitoring (sentor), human detection from cameras and LiDAR, and digital twin generators for tomato farms and glasshouses. Its navigation and fleet coordination technology was licensed to a university spinout (JABAS.AI) and is used by the SowBot open platform.
+- **Sowbot (ROS 2 Jazzy + ArduPilot)** — A containerized ROS 2 Jazzy stack for autonomous agricultural robotics: RTK-GNSS localisation, STM32-based hardware control, a dual-SBC architecture (one SBC for perception, one for navigation), and an ArduPilot flight controller (LEVIA-H7 running ArduRover) for motion execution. Includes a hardwired 24V safety loop (E-stops, bumpers, radar) independent of ROS, ArduPilot, and the SBCs — a rated stop function that survives software failure.
+- **Agibot** — An open-source modular swerve-drive robot platform for agricultural robotics research and education, designed to be low-cost and flexible for autonomy experimentation.
+
+## ⚙️ RTOS Selection Guidance for Robotics Firmware
+
+A technical comparison of the three RTOSes supported by micro-ROS (FreeRTOS, Zephyr, NuttX):
+
+| Dimension | FreeRTOS | Zephyr | NuttX |
+|---|---|---|---|
+| POSIX compliance | Partial (wrapper) | Partial | Yes (most complete) |
+| License | MIT | Apache 2.0 | BSD |
+| Safety certification | SafeRTOS (DO178C, IEC-61508 SIL 3) | Not yet | No |
+| Update cadence | Irregular | 3 months | ~3 months |
+| Footprint | 236 B scheduler + 64 B/task | Small | Small |
+| Networking | Vendor-specific modules | Native (BLE, 6LoWPAN, TLS, Wi-Fi) | Native |
+| Best fit | Small-to-medium connected MCU products | Modern, Linux Foundation-backed ecosystems | Complex applications needing Unix-like interfaces |
+
+The practical guidance: there is no single "best" RTOS — only the most suitable for the task. FreeRTOS is minimal and portable (one-click STM32CubeMX generation), Zephyr offers the strongest native networking stack and modern architecture, and NuttX provides the most complete POSIX layer for complex applications that need portability.
+
+## Where to start (Batch 4)
+
+If you want to extend further, **openEuler IB-Robot** is the most direct embodied-AI OS foundation, **OpenRobOps** is the right entry point for standard-compliant fleet management, and the **Reachy Mini OTA proposal** is the most complete open reference for secure, delta-based firmware updates.
+
+---
+
 Created by Nick Santiago — Founder, QUENNE Initiative
 © 2026 Nick Santiago · Free to use · Copying or republishing without permission is not allowed.
