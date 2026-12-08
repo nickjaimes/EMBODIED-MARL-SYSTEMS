@@ -202,5 +202,58 @@ If you want to extend further, **openEuler IB-Robot** is the most direct embodie
 
 ---
 
+# BATCH 5 — Humanoids in Depth, Safety OSes, New Senses (filed Dec 9, 2026)
+
+Categories not yet covered: full-stack humanoid platforms in depth, hardware-partitioned micro-ROS vehicles, wireless teleoperation, actuator control engines, and safety-certified operating systems.
+
+## 🤖 Full-Stack Humanoid Firmware (Everything Open, Nothing Withheld)
+
+- **RoboParty RP1** — Also in Batch 3, in depth: the project states it plainly — "No black boxes, nothing withheld — full control handed back to the developer." The RP1_firmware repository contains the Linux BSP, USB-CAN bridge, low-level SDK, and packages beneath the robot's control and learning stack. The separate ROMOMO repository provides the joint modules, firmware, and host tools that drive the actuators. The hardware layer is equally open: mechanical CAD, schematics, PCB layouts, Gerber files, BOM, and assembly documentation all published. Configurations span 24, 28, 30, and 42 DoF; the stack includes Isaac Lab training workflows for AMP, BeyondMimic, and Parkour locomotion policies.
+
+## 🚗 Hardware-Partitioned micro-ROS Vehicle (Perceive–Decide–Act on Two MCUs)
+
+- **Two-MCU Ackermann vehicle (2026 IEEE paper)** — A low-cost miniature Ackermann vehicle organized as a hardware-partitioned perceive–decide–act agent. The workload splits across two microcontrollers: an ESP32 camera node streams frames over Wi-Fi to a host computer where neural inference runs, while an ESP32-S3 chassis controller executes safety-critical actuation in a per-wheel PID loop beneath a micro-ROS client. The key design lesson: wireless sensing, not neural inference, dominates latency, with a 100 Hz median capture-to-actuation delay. The firmware compensates with a watchdog that holds the last safe command when wireless variability spikes; the platform completed twelve autonomous sessions with zero collisions or manual interventions. Complete firmware and host software open source under MIT.
+
+## 📡 Wireless Teleoperation with micro-ROS (Leader–Follower over Wi-Fi)
+
+- **Seeed Studio SO-ARM101 wireless teleoperation** — A community project turning the SO-ARM101 robot arm into a wireless teleoperation system using two XIAO ESP32-C3 boards running micro-ROS over Wi-Fi UDP. The follower's XIAO publishes all six joint states on /joint_states and receives commands on /joint_command, with a startup handshake that prevents unexpected position jumps and safe hold-last-command behavior on feedback loss. A particularly practical firmware detail: runtime Agent discovery from the computer's current Wi-Fi address means a hotspot address change does not require reflashing the microcontroller. Full firmware and one-command teleoperation startup in the linked repository.
+
+## ⚙️ Actuator Control Engine (Host-to-Bare-Metal FOC)
+
+- **ApexDrive-Core** — Also in Batch 2, in depth: a Python/ROS 2 actuator control engine bridging high-level orchestration with bare-metal STM32G4 inverter firmware. Deliberately layered: a ROS 2 ros2_control SystemInterface plugin at the top, a Linux SocketCAN transport layer with Q15 fixed-point serialization and CRC16 validation, a shared FOC core with Clarke/Park transforms and space-vector modulation, and a bare-metal STM32G4 firmware layer with 25 kHz injected ADC conversion, 120 ns dead-time complementary PWM, and SPI absolute magnetic encoder support for AS5047P/MA730. Multi-tier safety: a hardware Safe Torque Off (STO) path tripping in under 40 ns via the timer break input, a software supervisor checking overcurrent, overvoltage, and thermal limits, and a 25 ms command watchdog requiring valid CRC-verified frames to maintain torque.
+
+## 🔧 Open-Source Motor Drivers for Robotic Joints
+
+- **BPI-JC10 (Banana Pi + Fortior)** — Also in Batch 2, in depth: an open-source motor driver for robotic joints used in humanoids, quadrupeds, arms, and exoskeletons. Combines a dual-core RISC-V controller (FU7512L) with a hardware-accelerated FOC engine completing calculations in 5 µs, dual magnetic encoders for independent motor-shaft and gearbox-output tracking, and CAN FD up to 5 Mbit/s with native MIT-mode control (position, speed, torque). Operates at 48V with 6Arms rated / 28Arms peak, delivering 6 Nm rated torque and 18 Nm peak. Firmware source (developed in Fortior's FTM32Forge IDE), schematics, datasheet, and mechanical files all released openly.
+
+## 🛡️ Safety-Certified Operating Systems for Physical AI
+
+- **NVIDIA Halos for Robotics** — Also in Batch 3: the first full-stack safety system aimed at humanoids and industrial robots sharing space with people. The open-source piece is the Halos Outside-In Safety Blueprint on GitHub, extending robot awareness using external cameras and AI agents beyond onboard sensors. Firmware-relevant layers: Halos Core (a safety OS running Linux and QNX on IGX Thor, with a Safety Extensions Package and Holoscan SensorBridge for safe real-time control) and the Functional Safety Island on the IGX SoM. The certification pathway is formal: Halos elements undergo third-party inspection by recognized notified bodies, and the Halos AI Systems Inspection Lab is the first ANAB-accredited program for AI functional safety in physical AI.
+
+## 🧠 Safe Humanoid OS (AI Proposes, Code Decides, OS Protects)
+
+- **AXIS-OS** — An open-source operating system for humanoid robots built on a strict principle: "AI proposes, code decides, the OS protects" — a model's output never reaches a motor directly. The safety layer, JointSafetyGuard, rejects invalid values (NaN, infinity) and anything beyond per-joint position, velocity, torque, or acceleration limits, and critically, it never silently "corrects" a command. A proximity guard slows and stops the robot on unexplained obstacles regardless of whether they were recognized as a person, and a watchdog triggers emergency stop when a joint crosses a fatal threshold, with a separate supervisor monitoring the watchdog itself. The platform currently runs a Unitree G1 in NVIDIA Isaac Sim only and has never driven a physical robot — an honest limitation worth noting for anyone considering production deployment.
+
+## 🦾 Gripper & End-Effector Firmware
+
+- **PincOpen (Pollen Robotics)** — A ~€25 open-source parallel-finger gripper derived from Reachy 2's gripper, with an official ROS 2 hardware interface (pinc_open_driver) enabling use with ros2_control, including a URDF representation and the necessary controllers.
+- **Aero Hand gripper** — Part of a full BCN3D Moveo 6-DOF arm stack running ROS 2 Jazzy and ESP32-S3 micro-ROS, with vision-based pick-and-place and a complete hardware/firmware/software repository.
+
+## 📡 Sensor & Vision Firmware
+
+- **4reel (Rootkit Labs)** — An open-source stereo vision board that processes images directly on its own hardware, with a Buildroot configuration and supporting scripts under MIT — a reference design for embedded stereo-vision systems.
+- **Telemetrix4RpiPico (mirte-robot)** — A firmware layer for the Raspberry Pi Pico that handles feature detection and sensor I/O, with a documented release history.
+
+## 📡 Swarm-Native Firmware & Testbeds
+
+- **SwarmIT** — Turns a collection of robots into a programmable swarm testbed using the nRF5340 dual-core Cortex-M33 platform. One core runs the user application while the second handles radio communication with the testbed backend, allowing 110 robots to be reprogrammed with a 12 kB firmware in about a minute.
+- **SwarmNxt** — An open-source aerial swarm platform built on OmniNxt drone hardware, providing a ROS 2-based multi-agent system with state estimation, planning, and depth estimation, plus automation tools for parallel software deployment and swarm-wide updates.
+
+## Where to start (Batch 5)
+
+If you want to extend further, **RP1** is the most complete humanoid reference, **ApexDrive-Core** is the right actuator-level foundation for custom joints, and **AXIS-OS** is the most explicit open implementation of the "AI proposes, OS protects" safety principle for humanoids.
+
+---
+
 Created by Nick Santiago — Founder, QUENNE Initiative
 © 2026 Nick Santiago · Free to use · Copying or republishing without permission is not allowed.
