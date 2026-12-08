@@ -255,5 +255,45 @@ If you want to extend further, **RP1** is the most complete humanoid reference, 
 
 ---
 
+# BATCH 6 — Humanoids, Arms, Lean Autopilots, and the FOC Foundation (filed Dec 9, 2026)
+
+Full-stack humanoid and legged platforms, open robot arms, lean research autopilots, and the FOC libraries that drive the joints underneath everything else.
+
+## 🤖 Full-Stack Humanoid & Legged Platforms
+
+- **OpenLoong (Qinglong)** — One of the few open-source humanoids that explicitly claims "full-size + full-stack." The software backbone is a ROS-free layered C++ control framework (OpenLoong-Framework) paired with a MuJoCo MPC+WBC dynamics stack (OpenLoong-Dyn-Control), so researchers can choose between the real-robot/full-chain simulation path and the research-oriented dynamics path. The main repository is Apache-2.0, and the stack extends down to a hardware driver SDK, locomotion control, and a distributed bus layer for joint control. The closest open counterpart to a production humanoid software stack.
+- **RW-02OP** — The world's first full-size heavy-load dual-wheel-legged robot open-source platform, released by the Chengdu Humanoid Robot Innovation Center in early 2026. The open package covers the full hardware-software-algorithm chain: 3D structural models, hardware system diagrams, BOM, MJCF model files, simulation framework, and controller code. At 1.1 m tall, 21 kg, and 10 kg payload, designed for stairs, slopes, soft ground, and gravel — a strong reference for hybrid wheel-legged firmware that must switch between rolling and stepping modes.
+- **Berkeley Humanoid Lite** — A fully open, 3D-printable humanoid whose embedded code, training, and deployment frameworks are all published. The firmware layer splits into the main codebase and a separate low-level control submodule handling CAN communication and joystick command broadcasting. The motor controllers run custom ESC firmware (Recoil-Motor-Controller-BESC) on STM32, and the docs provide a step-by-step firmware flashing and actuator calibration procedure — one of the few humanoids that documents the bring-up sequence rather than just the policy training.
+- **Open Duck Mini v2** — A small 3D-printed biped running a 50 Hz ONNX policy directly on a Raspberry Pi Zero 2 W. The design and runtime split into Open_Duck_Mini (hardware, Apache-2.0) and Open_Duck_Mini_Runtime (the on-robot code). Notable because the entire inference stack fits on a sub-$20 companion computer — a practical reference for edge-deployed locomotion firmware.
+
+## 🦾 Open Robot Arms & Manipulation Firmware
+
+- **reBot Arm B601 (DM and RS variants)** — Seeed Studio's "truly open-source" 6-DOF desktop arm. Everything released: hardware schematics, complete BOM, assembly videos, Python SDK, ROS 2 drivers, simulation models, and LeRobot integration. The two variants differ in actuator choice (Damiao vs. RS motors) but share the same LeRobot robot type and joint names, so firmware and policy code are portable between builds. The most complete open arm stack in the low-cost category.
+- **BCN3D Moveo + Aero Hand** — A community build coupling a 6-DOF Moveo arm with a custom tendon-driven, 7-DoF 3D-printed hand. Firmware target is ESP32-S3 running micro-ROS, with ROS 2 Jazzy on a Raspberry Pi handling vision and IK. The repository publishes full hardware CAD, firmware, ROS 2 nodes, a macOS GUI, and stereo calibration/IBVS vision code — a good example of the MCU-plus-companion-computer split for manipulation.
+- **OpenArm 1** — A research-grade 6-DOF arm designed specifically for back-drivable teleoperation and imitation-learning data collection. Hardware files (URDF, STEP, STL) and ROS 2 packages are open, and it exports data in LeRobot HDF5 format. Control interface is USB (RS-485) at 50 Hz, with 1 kg payload and ±1 mm repeatability — a useful reference for firmware that prioritizes transparent torque feedback over industrial stiffness.
+
+## ✈️ Flight Controller Firmware (Lean, Research-First)
+
+- **ROSflight 2.0** — A deliberately lean ROS 2 autopilot built by researchers for researchers. Not full-featured; it prioritizes understandability and modularity so the inner-loop controller and state estimator are not black boxes. The same code runs in software-in-the-loop simulation and on hardware with no changes — the key to its sim-to-real story. Hardware results show it can control a multirotor over a serial connection at 400 Hz while closing all control loops on the companion computer.
+- **ROScopter** — Builds on ROSflight 2.0 by moving the entire autonomy stack to the companion computer — estimation, path planning, and control loops all run off-board, with the embedded FCU acting as a thin actuator interface. A clean separation-of-concerns reference for firmware that must support rapid algorithm iteration without reflashing the flight controller.
+- **rustflight** — A no_std Rust port of Betaflight 2026.6.2 for STM32F4 whoops, without FFI. Includes host tooling for flashing, recording, analysis, tuning, and SITL. The most direct example of bringing memory-safe systems programming into flight firmware while preserving the Betaflight feature set.
+
+## ⚙️ Motor Control & FOC Firmware (The Joint-Level Foundation)
+
+- **SimpleFOC v2.4.0** — The most widely used open FOC library for BLDC and stepper motors. The 2026 release adds STM32 multi-motor low-side current sensing (one ADC per motor), ESP32 safety optimizations, Teensy 4 phase-state support, and current/voltage feed-forward terms in the motor classes. Now supports all closed and open-loop modes with any torque control mode, including estimated-current control without a current sensor.
+- **espFoC v3.0.1** — A modular, real-time FOC library for the ESP32 family (ESP32, S3, P4) on ESP-IDF. Runs the entire FOC current loop in a single interrupt per PWM period in Q16.16 fixed point, with a sensored stack (rotor sensor) and a sensorless stack (flux observer). Includes automatic phase-map discovery — pulsing voltage at standstill to identify the correct wiring — a genuinely useful firmware-level convenience for bring-up. Deliberately leaves velocity and position loops to the application via a regulation callback, keeping the core deterministic and composable.
+- **VESC (bldc)** — The reference open high-current motor controller ecosystem, covering DC, BLDC trapezoidal, and FOC modes across multiple power-stage board variants. Firmware repository is GPLv3, hardware repository is CC BY-SA 4.0, and the documentation covers SWD debugging and IMU integration. One important caveat from the robotics community: VESC was not originally designed for high-frequency robot joint control, so bus timing, multi-axis synchronization, and deterministic 1 kHz torque commands require independent validation.
+
+## 🛡️ Safety-First Robot OS & Update Firmware
+
+- **TurboPi OpenSource OS** — A community-driven, Raspberry Pi-based robot OS with an explicit "E-Stop always wins" safety principle. Provides signed release promotion with rollback, no forced auto-updates, browser-based teleoperation, and voice interaction, with a planned ROS 2 migration path. A useful reference for firmware that must remain safe even when the cloud or companion computer is compromised.
+- **NVIDIA Halos + QNX OS for Safety 8.0** — Also in Batches 3–5, the production form: the production safety stack for humanoids and AMRs. Halos Core is a safety OS running Linux and QNX on IGX Thor, with a Functional Safety Island on the SoM; QNX OS for Safety 8.0 supplies the deterministic microkernel RTOS foundation, and the two are integrated into a single certified-capable stack for regulated edge AI. This is the layer most open projects skip entirely — and the one that matters for deployment in spaces shared with people.
+
+## 🎯 Where to Start (Batch 6)
+
+If your focus is humanoid firmware, start with **OpenLoong** for the full-stack control architecture and **Berkeley Humanoid Lite** for the motor-controller bring-up sequence. If you are building arms, **reBot B601** is the most complete open stack, and **BCN3D Moveo + Aero Hand** shows the MCU/companion split in practice. For flight firmware, **ROSflight 2.0** is the leanest research-first reference, and **rustflight** is the most interesting language-level experiment. At the joint level, **SimpleFOC** and **espFoC** cover the widest range of MCUs, while **VESC** remains the high-current power-stage reference — with the joint-control caveat noted above.
+
+---
+
 Created by Nick Santiago — Founder, QUENNE Initiative
 © 2026 Nick Santiago · Free to use · Copying or republishing without permission is not allowed.
