@@ -98,5 +98,48 @@ If you want to extend the physical layer further, **OpenRUA** is the most direct
 
 ---
 
+# BATCH 3 — New Territories (filed Dec 9, 2026)
+
+Categories the previous batches did not cover: full-stack humanoids, wearable robotics, safety-certifiable firmware, real-time fieldbus control, and marine/underwater systems.
+
+## 🤖 Full-Stack Humanoid Firmware (Open Down to the Joint)
+
+- **RoboParty RP1 (ROMOMO joint firmware + RP1_firmware)** — The most complete open humanoid platform released in 2026. Not just a control SDK — the ROMOMO joint firmware and host tools are published alongside mechanical CAD, schematics, PCB layouts, and a Linux BSP + USB-CAN bridge for the robot's own firmware layer. The full stack includes ROS 2 deployment software, reinforcement-learning training workflows (Isaac Lab, AMP, BeyondMimic), and URDF/MJCF models, all under GPLv3 where applicable. The RP1 comes in 24, 28, 30, and 42 DoF configurations — a reference for agentic humanoid firmware where the low-level joint bus and the high-level ROS 2 graph are both inspectable.
+
+## ✋ Wearable & Exoskeleton Firmware
+
+These projects run the control loop on the device, without a PC tether — the right pattern for wearable agents.
+
+- **TAKTO ONE (Teensy 4.1)** — A fully actuated hand exoskeleton that reads twelve finger joints with magnetic encoders and drives tendons through Dynamixel XC330 servos. The Teensy runs the control loop at up to 2 kHz, with firmware frames at 50 Hz and a 60 Hz browser/AR twin for live visualization. Every finger drive was tested on hardware; the design includes EMG sensing and two BNO085 IMUs.
+- **OpenExo (dual Teensy microcontrollers)** — An open-source modular exoskeleton whose electronics and software are designed around CAN communication, allowing researchers to choose among AK-series motors without changing the firmware architecture. The codebase includes Android and iOS apps, a Python GUI, and an SD card logging layer — a full wearable firmware ecosystem rather than a single control sketch.
+- **ExoCore / micro-ROS ESA library** — A research-grade firmware layer that configures ESP32 boards as micro-ROS sensing and actuation hubs for exoskeletons. Handles multi-hub synchronization, gait-event detection, profile generation, motion planning, and human-in-the-loop optimization as configuration-instantiated nodes.
+
+## 🛡️ Safety-Certifiable Firmware (The Layer Most Open Projects Skip)
+
+- **NVIDIA Halos for Robotics** — The first full-stack safety system aimed at humanoids and industrial robots sharing space with people. The open-source piece is the Halos Outside-In Safety Blueprint on GitHub, which extends robot awareness using external cameras and AI agents beyond onboard sensors. The firmware-relevant layers are Halos Core (a safety OS running Linux and QNX on IGX Thor, with a Safety Extensions Package and Holoscan SensorBridge for safe real-time control) and the Functional Safety Island on the IGX SoM. The significance for firmware builders is the certification pathway: Halos elements undergo third-party inspection by TÜV Rheinland, TÜV SÜD, UL Solutions, and others, and the Halos AI Systems Inspection Lab is the first ANAB-accredited program for AI functional safety in physical AI.
+
+## ⚡ Real-Time Fieldbus & Motion Control Firmware
+
+The low-level buses that connect firmware to joints at deterministic rates.
+
+- **SOEM (Simple Open EtherCAT Master)** — A user-space, ANSI-C EtherCAT MainDevice library (GPLv3 + commercial dual license) for real-time embedded and general-purpose OSes. Supports Linux, Windows, RT-Kernel, RTEMS, VxWorks, and macOS; the lightweight counterpart to the kernel-space IgH EtherCAT Master. The right starting point for a custom joint bus where you control the main device firmware directly.
+- **WMX ROS 2 package (Movensys)** — An open-source ROS 2 interface to WMX3, a PC-based real-time EtherCAT motion control SDK. Exposes the WMX3 C++ API as ROS 2 nodes, topics, services, and actions, allowing integration with MoveIt2 and Nav2 without vendor-specific control code. Requires WMX3 3.6u3+ and ROS 2 Humble or Jazzy on Ubuntu 22.04.
+- **AgiBot X1 DCU driver** — The Domain Control Unit firmware for a humanoid platform, using EtherCAT to communicate between the main controller and actuators, integrated with the AimRT framework for transmission, IMU data publishing, and joint control interfaces.
+
+## 🌊 Marine & Underwater Firmware
+
+The same MCU-plus-companion-computer pattern, brought into acoustic communication, pressure tolerance, and fault-aware mission execution.
+
+- **SMAUG AUV (ESP32, C++/Arduino)** — Firmware for an autonomous underwater vehicle managing motor actuation, inertial/pressure/temperature/humidity/echosounder sensors, and underwater acoustic communication, with serial and Bluetooth interfaces for command and configuration.
+- **hangar (Raspberry Pi, Linux)** — A lightweight module system for small ROVs. Every vehicle function is its own process, managed by a supervisor that starts, watches, and restarts them; modules exchange fixed-size messages through shared-memory topics, and each message records the input messages it was computed from — a provenance record that feeds a learning loop where training rows are joined from provenance and streamed to a topside trainer.
+- **SURA (ROS 2, heterogeneous marine)** — An open-source ROS 2 architecture for surface and underwater robots, with reusable modules for hardware interfacing, perception, state estimation, control, mission execution, and system supervision. A transversal safety framework monitors health, communication, power, and operational constraints, enabling fault-aware mission execution and predefined safe behaviors.
+- **Orca4 (ROS 2 + ArduSub + Gazebo)** — A set of ROS 2 packages for the BlueROV2, using ArduSub as the flight controller and mavros as the GCS. Runs in Gazebo Harmonic with standard buoyancy, hydrodynamics, and thruster plugins, and adds ORB_SLAM2 stereo pose estimation plus Nav2 plugins for 3D environments (straight_line_planner_3d, pure_pursuit_3d).
+
+## 🎯 Where to Start (Batch 3)
+
+If you are building the physical layer of the agent stack, **RP1** is the most complete humanoid reference, and **SURA** or **hangar** are the right marine counterparts. If your focus is safety-certifiable deployment, **NVIDIA Halos** is the only open blueprint with a formal certification pathway. For wearable agents, **TAKTO ONE** and **OpenExo** show how to keep the control loop on-device at kilohertz rates.
+
+---
+
 Created by Nick Santiago — Founder, QUENNE Initiative
 © 2026 Nick Santiago · Free to use · Copying or republishing without permission is not allowed.
