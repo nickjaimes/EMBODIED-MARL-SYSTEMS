@@ -295,5 +295,53 @@ If your focus is humanoid firmware, start with **OpenLoong** for the full-stack 
 
 ---
 
+# BATCH 7 — Hardware Acceleration, Spinal Quadrupeds, Rust Autopilots, Safety Layers (filed Dec 9, 2026)
+
+Hardware acceleration, spinal quadrupeds, Rust-based autopilots, and safety-layered MCU firmware — categories that expose the limits of the previous lists — plus newer entries in wearable robotics and agricultural autonomy.
+
+## 🤖 Full-Stack Humanoid & Legged Platforms (New Entries)
+
+- **RP1 (RoboParty)** — Also in Batches 3 and 5, now the most explicit "no black boxes" humanoid stack: mechanical CAD, schematics, PCB layouts, Gerber files, BOM, and assembly documentation published alongside the software. RP1_firmware contains the Linux BSP, USB-CAN bridge, low-level SDK, and packages beneath the control and learning layer. The separate ROMOMO repository provides the joint modules, firmware, and host tools, and the RP Hand repository includes the C++/Python/ROS 2 SDK for the dexterous hand. Configurations span 24, 28, 30, and 42 DoF; the training workspace covers AMP, BeyondMimic, and Parkour policies with RSL-RL.
+- **ASTRA** — The only open quadruped in this list with a 3-DoF active spine — a deliberate departure from the rigid-torso design of every commercial platform. The firmware runs on two STM32H723VG boards (front and rear), with 2–3 FDCAN peripherals per board, USB CDC for Raspberry Pi communication, and a documented bring-up sequence (hardware_check → mujoco_interface → trot). The full stack — CAD, STM32 firmware, ROS 2 nodes, MuJoCo sim, and thesis — is released for roughly €1,500 in parts, and the spine can be locked rigid to baseline against conventional quadrupeds.
+
+## ⚡ Hardware-Accelerated ROS 2 (The FPGA Layer Most Projects Skip)
+
+- **KRS (Kratos Robotics Stack)** — The AMD/Xilinx-backed stack connecting ROS 2 to Zynq UltraScale+ MPSoC and Kria SOM platforms. Provides ament and colcon extensions to minimize work for package maintainers, and explicitly targets the determinism problem: ROS 2 on scalar CPUs is subject to OSI-stack uncertainty, while FPGA programmable logic can host real-time kernels and deterministic network paths. Built on ROS 2 + FPGA acceleration, not a new ROS distribution; includes reference architectures for hardware-accelerated perception and control.
+- **ROS 2 Hardware Acceleration Working Group (HAWG)** — The community counterpart. Maintains acceleration kernels for ROS 2 and Gazebo over FPGAs and GPUs, including the AccNet UDP/IP FPGA IP core that offloads networking to the Zynq PL, ament_hardware_acceleration CMake macros, and ament_vitis for Vitis platform integration. The reference layer for deterministic sensor and actuator I/O that does not depend on the Linux scheduler.
+- **Altera ROS Consolidated Robot Controller** — A concrete example design: a 6-axis robot controller running ROS 2 and MoveIt2 on an Agilex 5 FPGA, with motor drives and control handled by a Drive-on-Chip design integrated through a ROS Control hardware interface. The FPGA analogue of the MCU-plus-companion-computer split, useful when joint control rates or axis counts exceed what a single MCU can service.
+
+## ✈️ Lean Research Autopilots (Rust and ROS 2)
+
+- **Cybflight** — An embedded Rust autopilot (no_std) running the full stack — state estimation, MPCTC, and INDI — on a single STM32H743 without a companion computer. Reaches 12.38 m/s indoors and 31.4 m/s outdoors: direct evidence that demanding nonlinear control does not require offloading to Linux. Its architectural contribution is typed, replaceable interfaces separating hardware access, perception, estimation, planning, control, and actuation, with a vehicle description selecting concrete implementations at build time — replacing an estimator does not require reorganizing neighboring modules. The leanest research-first flight firmware in the current landscape.
+- **ROSflight 2.0** — Also in Batch 6: the ROS 2-native counterpart — a deliberately lean autopilot running the same code in simulation and on hardware, with all control loops closed on the companion computer at 400 Hz over serial. The 2026 documentation emphasizes LTS ROS 2 support (Humble and Jazzy) and complete documentation as first-class goals.
+
+## 🦾 micro-ROS Arm Teleoperation (Wireless, Safety-Hardened)
+
+- **SO-ARM101 with XIAO ESP32-C3** — Also in Batch 5, in depth: a community firmware reference for wireless leader–follower teleoperation over micro-ROS Wi-Fi UDP. The follower publishes all six joint states on /joint_states and receives commands on /joint_command, with a startup handshake preventing unexpected position jumps, calibration and joint-limit checks, sequence checks, feedback watchdogs, safe hold-last-command behavior on feedback loss, and runtime Agent discovery from the computer's current Wi-Fi address so a hotspot change does not require reflashing. Provided as PlatformIO projects for both the wireless follower and wireless leader, with the required ESP32-C3 micro-ROS libraries included so users do not need to cross-compile micro-ROS.
+- **BCN3D Moveo + Aero Hand** — Also in Batches 5–6: the full-stack counterpart — a 6-DOF Moveo arm with a custom 7-DoF tendon-driven hand, running ESP32-S3 micro-ROS firmware and a ROS 2 Jazzy stack with vision-based pick-and-place. The repository includes hardware CAD, firmware, ROS 2 nodes, an SDK, and a macOS GUI — one of the few open arms with a complete operator interface as well as the control stack.
+
+## 🛡️ Safety-Layered MCU Firmware (Where Safety Does Not Depend on Linux)
+
+- **OOMWOO I/O firmware** — A robot-vacuum MCU firmware for the STM32G473VCT6 with an explicit architectural rule: safety must never depend on Linux/ROS 2 — and it must never depend on the Arduino layer either. Split into three layers: a HAL/timer-ISR real-time core (deterministic, owned by the maintainer), FreeRTOS tasks (control loop, telemetry, charging supervisor, safety supervisor, soft real-time), and the Arduino/STM32duino API (community-owned, best-effort). The safety core is structurally isolated from contributor code; the MCU owns motors, encoders, sensors, battery charging, and hard safety while the companion computer runs ROS 2, SLAM, and Nav2. The board uses the Cortex-M4F FPU, HRTIM, five 12-bit ADCs, and CORDIC/FMAC accelerators to keep control math and current sensing independent of the application layer.
+- **NVIDIA Halos** — Also in Batches 3–6: the production safety stack for humanoids and AMRs. The firmware-relevant point for this batch is the Halos Outside-In Safety Blueprint on GitHub, extending robot awareness using external cameras and AI agents beyond onboard sensors. Halos Core runs Linux and QNX on IGX Thor with a Functional Safety Island, and certification results are recognized by TÜV Rheinland, TÜV SÜD, UL Solutions, SGS, exida, and CertX.
+
+## 📡 Swarm & Mesh Firmware (Leaderless and Hardware-Agnostic)
+
+- **ftSwarm** — A PlatformIO library for building swarms from ESP32-based Fischertechnik controllers. The goal is explicitly leaderless small networked controllers that can act as independent robots or as a single task-solving swarm. A low-cost entry point for swarm firmware where the communication layer is the library, not a custom stack.
+- **swarm-robot-mesh-system** — Uses painlessMesh on ESP8266/ESP32 to build a decentralized mesh with ROS/Gazebo compatibility, real-time messaging, and scalability to multiple nodes, under MIT.
+- **OpenSwarm** — A different split: all slave control logic runs on a central Linux master (sensor processing, state machines, kinematics, actuator commands), with slaves discovered via UDP HELLO broadcast and commanded directly by IP. Together these three represent the spectrum from fully decentralized mesh to centralized master with thin slaves — the same design axis that matters in embodied MARL coordination.
+
+## 🦿 Wearable & Agricultural Firmware (New Categories)
+
+- **ExoStack** — A modular ROS 2 framework for wearable robots that configures ESP32 boards as micro-ROS sensing and actuation hubs (ESA library) and supplies multi-hub synchronization, gait-event detection, profile generation, motion planning, cost evaluation, and human-in-the-loop optimization as configuration-instantiated nodes on the host (ExoCore). The cleanest example of the MCU-as-hub, host-as-optimizer split for exoskeletons, reusing standard message types to avoid maintaining a custom micro-ROS interface. (Extends the ExoCore entry in Batch 3.)
+- **Sowbot** — Also in Batch 4: a containerized ROS 2 Jazzy stack for agricultural robotics with RTK-GNSS localization, STM32-based hardware control, dual-SBC architecture, and a hardwired 24V safety loop (E-stops, bumpers, radar) independent of ROS, ArduPilot, and the SBCs.
+- **Agri-OpenCore (AOC)** — Also in Batch 4: reusable ROS 2 Humble and Jazzy container images (including CUDA variants), topological navigation, runtime safety monitoring, and digital twin generators for farm environments.
+
+## 🎯 Where to Start (Batch 7)
+
+If your priority is humanoid or legged firmware, **RP1** is the most complete open stack, and **ASTRA** is the right reference for active-spine control on a hobbyist budget. If you are working on deterministic or high-axis-count control, **KRS** and the **HAWG AccNet core** are the FPGA entry points, while **Cybflight** is the leanest research autopilot if you want Rust and no companion computer. For arm teleoperation, **SO-ARM101 + XIAO micro-ROS** is the most safety-hardened wireless reference, and **OOMWOO** is the best example of structurally isolating safety from the contributor-facing layer. For swarms, **ftSwarm** and **painlessMesh** cover the low-cost decentralized end, and **OpenSwarm** covers the centralized-master end.
+
+---
+
 Created by Nick Santiago — Founder, QUENNE Initiative
 © 2026 Nick Santiago · Free to use · Copying or republishing without permission is not allowed.
