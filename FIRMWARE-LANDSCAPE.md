@@ -383,5 +383,49 @@ If your priority is a complete humanoid stack, **RP1** is the most open and the 
 
 ---
 
+# BATCH 9 — Teleoperation Cockpits, Exoskeleton Reliability, Budget Quadrupeds (filed Dec 9, 2026)
+
+Humanoid teleoperation cockpits, firmware-level network redundancy for exoskeletons, and a wave of low-cost quadruped platforms that make RL-to-hardware pipelines reproducible on a hobbyist budget.
+
+## 🕹️ Humanoid Teleoperation: The Exoskeleton Cockpit
+
+- **HOMIE (InternRobotics/OpenHomie)** — The most direct reference for isomorphic exoskeleton teleoperation. The core design argument: copying joint angles directly from an exoskeleton that is physically isomorphic to the robot eliminates inverse kinematics entirely — the operator's arm is a physical copy of the robot's arm, so the exoskeleton's forearm angle is already the value the robot needs. The system pairs isomorphic exoskeleton arms with motion-sensing gloves and a pedal for locomotion, liberating the operator's upper body for simultaneous pose capture. Total hardware cost is roughly $500 — roughly an order of magnitude below a motion capture rig — and the gloves are detachable so they can be reused with exoskeletons isomorphic to different robots. The repository is C++, has 627 stars, and was last updated 75 days before late November 2026.
+  - *Why this matters for firmware:* most humanoid teleoperation stacks assume a MoCap rig and a retargeting pipeline. HOMIE removes both, which means the firmware's job shifts from solving IK to faithfully transmitting joint angles under latency and safety constraints — a simpler problem, but one that must be solved at the MCU level to avoid the compounding errors of the capture→retarget→IK chain.
+
+## 🛡️ Exoskeleton Firmware: Network Redundancy at the Firmware Layer
+
+- **FRER-Inspired Exoskeleton Network (University of São Paulo)** — A firmware-level reliability contribution for lower-limb rehabilitation exoskeletons. Implements an IEEE 802.1CB-inspired Frame Replication and Elimination for Reliability (FRER) mechanism on ESP32 COTS hardware, using a master-slave design with FreeRTOS dual-core segregation and a hybrid CAN FD + Ethernet communication architecture. The empirical results are unusually rigorous: 449,994 logged cycles across 40 independent runs, with 0% packet loss including 113,969 cycles under physical fault injection; baseline network latency is 3,877 ± 1 µs, and under the most adversarial condition (bus severance + concurrent video traffic) the total response stays at 58.1% of the 20,000 µs transparency budget at p99.9. The full repository includes firmware, hardware documentation, analysis scripts, and all raw telemetry logs.
+- **ExoStack (CSIR-CMERI)** — Also in Batches 3 and 7: the complementary software architecture layer. A modular ROS 2 framework where the ESA library configures ESP32 boards as micro-ROS sensing and actuation hubs, and ExoCore supplies multi-hub synchronization, gait-event detection, profile generation, motion planning, cost evaluation, and human-in-the-loop optimization as configuration-instantiated nodes. The key design principle: hardware drivers and algorithm plugins can be added through defined interfaces without modifying the generic processing nodes — so changing a sensor, actuator, or optimization strategy does not propagate through the entire stack. Demonstrated on two pneumatic exosuits with timing characterization across three embedded computers.
+- **StrideMate** — The low-cost counterpart: a dual-ESP32 walking-assist exoskeleton with firmware, a Wi-Fi dashboard, and documentation, updated in late October 2026.
+- **TAKTO ONE** — Also in Batch 3: remains the reference for hand exoskeleton firmware — a Teensy 4.1 reads twelve finger joints with magnetic encoders and drives tendons through Dynamixel servos, with the control loop running at up to 2 kHz and CAD, KiCad PCBs, Teensy firmware, a live 3D twin, and BOM all published.
+
+## 🦿 Low-Cost Quadrupeds: The RL-to-Hardware Pipeline on a Budget
+
+- **Low-cost servo quadruped RL platform (STM32F427)** — The most direct answer to "how do I run the entire firmware → simulation → policy training → real robot chain without brushless actuators?" Uses servos instead of brushless motors and costs a few hundred RMB, with STM32F427 firmware and a Python environment wrapper, updated in early November 2026. The lowest-friction entry point for testing whether a learned policy survives contact with real servo dynamics.
+- **Botzo Quadruped (IE Robotics & AI Lab)** — A 3D-printable 12-DoF quadruped with total BOM below €500. The firmware brain is an inexpensive STM32 or ESP32, and the distinctive approach is learning-first: instead of hand-tuned gaits, the robot is trained via reinforcement learning in a PyBullet simulation that mirrors the real mechanics, then the policy is distilled and transferred to the physical bot with almost no re-tuning. The repository already contains the full inverse-kinematics engine, URDF files, Gazebo/ROS 2 bringup, and a reward-shaping pipeline, and all CAD (FreeCAD source + STLs), firmware, and simulation assets are MIT-licensed. The frame has universal mounting rails on the back, head, and abdomen for LiDAR, arms, or extra compute without redesigning the chassis.
+- **OpenCat ESP32 (Petoi)** — Also in Batch 2: remains the most mature low-cost quadruped framework. Runs the OpenCat gait and RL framework on the BiBoard (ESP32), supports up to 12 servos, and is explicitly positioned as a physical AI platform for gait research, RL, and sim-to-real work rather than a toy.
+- **ASTRA** — Also in Batch 7: remains the reference if you need an active spine — two STM32H723 boards, FDCAN, and a documented bring-up sequence — but Botzo and the servo RL platform are the right starting points if the goal is reproducibility on a tight budget.
+
+## ⚙️ Motor Control & Actuation Primitives
+
+- **BPI-JC10 (Banana Pi + Fortior)** — Also in Batches 2, 5, 7: now the most complete open joint-level motor driver. Pairs a dual-core RISC-V controller with a hardware-accelerated FOC engine (5 µs calculation), supports CAN FD up to 5 Mbit/s, dual magnetic encoders, and MIT-mode control at 48V / 6Arms rated, 28Arms peak, with 6 Nm rated / 18 Nm peak torque. The open release includes firmware source (FTM32Forge IDE), schematics, the FU7512L datasheet, mechanical files, and development documentation. This is the actuator-level foundation that humanoids, quadrupeds, and exoskeletons all ultimately depend on.
+- **Mini-Arm** — Also in Batch 8: remains the minimal reproducible arm — a 6-DoF, 95% 3D-printable, sub-$100 robot running on a Raspberry Pi Pico 2 with CircuitPython, with an internal IK solver on the MCU and ROS 2 packages, URDF, and MoveIt2 config included.
+- **OpenManipulator-X** — Provides a micro-ROS + Zephyr RTOS reference on STM32F407, demonstrating the micro-ROS integration path with standard ROS 2 tools like RViz.
+
+## ✈️ Research Autopilots (Unchanged References, Still the Leanest)
+
+- **ROSflight 2.0 and ROScopter** — Also in Batch 6: remain the leanest research-first autopilots. ROSflight closes all control loops on the companion computer at 400 Hz over serial, runs the same code in simulation and hardware, and is explicitly designed for researchers rather than full-featured hobbyist use. ROScopter moves the entire autonomy stack — estimation, planning, and control — to the companion computer, allowing application code to be developed entirely in Linux regardless of whether it touches high- or low-level loops. The explicit framing is that PX4 and ArduPilot are feature-rich but black-box, and debugging errors in them is time-intensive — which is precisely the gap these lean stacks fill.
+
+## 🌾 Agricultural Robotics (Sowbot, Still the Reference)
+
+- **Sowbot** — Also in Batches 4 and 7: remains the most complete open agricultural stack — a containerized ROS 2 Jazzy system with RTK-GNSS localization and STM32-based hardware control, running on a dual-SBC architecture. The project has 106 GitHub stars and is explicitly pre-field-trial, with a noted transition from ESP32 to STM32 for the microcontroller.
+- **Agri-OpenCore (AOC)** — Also in Batches 4 and 7: provides the reusable ROS 2 Humble and Jazzy container images (including CUDA variants), topological navigation, runtime safety monitoring, and digital twin generators for farm environments.
+
+## 🎯 Where to Start (Batch 9)
+
+If you are building humanoid teleoperation, **HOMIE** is the most direct reference and eliminates the IK/retargeting pipeline entirely. For exoskeleton firmware, **FRER** is the right reliability layer (firmware-level network redundancy) and **ExoStack** is the right software architecture (modular micro-ROS hubs + host-side HIL optimization). For low-cost quadruped RL, **Botzo** (€500, learning-first, MIT) or the **STM32F427 servo platform** (few hundred RMB) are the lowest-friction paths to a complete firmware→sim→policy→hardware loop. At the actuator level, **BPI-JC10** is the most complete open joint driver, and **Mini-Arm** remains the minimal reproducible arm.
+
+---
+
 Created by Nick Santiago — Founder, QUENNE Initiative
 © 2026 Nick Santiago · Free to use · Copying or republishing without permission is not allowed.
